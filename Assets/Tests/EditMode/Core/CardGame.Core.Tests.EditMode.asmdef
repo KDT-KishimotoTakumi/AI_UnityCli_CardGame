@@ -1,0 +1,10 @@
+{
+  "name": "CardGame.Core.Tests.EditMode",
+  "rootNamespace": "CardGame.Core.Tests",
+  "references": ["CardGame.Core", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+  "includePlatforms": ["Editor"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

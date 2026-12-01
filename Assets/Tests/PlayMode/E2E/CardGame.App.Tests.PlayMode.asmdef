@@ -1,0 +1,9 @@
+{
+  "name": "CardGame.App.Tests.PlayMode",
+  "rootNamespace": "CardGame.App.Tests.E2E",
+  "references": ["CardGame.Core", "CardGame.Ai", "CardGame.App", "UnityEngine.UI", "Unity.InputSystem", "Unity.InputSystem.TestFramework", "UnityEngine.TestRunner"],
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

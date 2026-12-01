@@ -1,0 +1,6 @@
+{
+  "name": "CardGame.App",
+  "rootNamespace": "CardGame.App",
+  "references": ["CardGame.Core", "CardGame.Ai", "UnityEngine.UI", "Unity.InputSystem"],
+  "autoReferenced": true
+}

@@ -1,0 +1,7 @@
+{
+  "name": "CardGame.Ai",
+  "rootNamespace": "CardGame.Ai",
+  "references": ["CardGame.Core"],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}

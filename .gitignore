@@ -66,3 +66,34 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# ---- Unity ----
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/[Bb]uilds/
+*.csproj
+*.sln
+*.slnx
+*.user
+*.pidb
+*.booproj
+*.unityproj
+.vs/
+.vscode/
+.idea/
+sysinfo.txt
+*.apk
+*.aab
+crashlytics-buildid.txt
+
+# ---- Test / coverage output ----
+/TestResults/
+/CodeCoverage/
+
+# ---- unity-cli ----
+/.unity/

@@ -1,0 +1,7 @@
+{
+  "name": "CardGame.Core",
+  "rootNamespace": "CardGame.Core",
+  "references": [],
+  "noEngineReferences": true,
+  "autoReferenced": true
+}
