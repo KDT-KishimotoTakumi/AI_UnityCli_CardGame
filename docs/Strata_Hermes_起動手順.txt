@@ -123,4 +123,79 @@
         → Strata 関連の設定をする前の状態
   戻すときは、使いたいバックアップを config.yaml（または .env）
   という名前でコピーして上書きする。
+
+--------------------------------------------------------------
+■ 手動でセットアップする手順（AI に任せない場合）
+--------------------------------------------------------------
+  参考: Strata リポジトリの docs/AI_SETUP.md・docs/INSTALL.md
+  ※ 配布プロンプトは、この 1〜8 を AI に代わりにやらせるためのもの
+
+【0】準備
+  ・LM Studio を終了（タスクトレイの「Quit」まで）
+  ・NVIDIA App を入れて、ドライバーを最新に（580 以上が必要）→ 再起動
+  ・空き容量 約 80GB（NVMe SSD が理想）
+
+【1】PC が対応しているか確認（PowerShell）
+      nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+      (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB
+      Get-PSDrive C
+  目安: VRAM 12GB 以上（8GB でも動くが遅い）、RAM 32GB 以上
+
+【2】Strata を取ってくる
+      cd C:\Users\<ユーザー名>\source\repos
+      git clone https://github.com/Niko1221/Strata.git
+      cd Strata
+      cmd /c "START-HERE.bat --check"
+  ・git がなければ GitHub から ZIP をダウンロードして展開でも可
+  ・--check は Strata 自身の診断（Python などの準備もしてくれる）
+
+【3】モデルを選ぶ（RAM の量で決める）
+      RAM 32GB      → --family coder（IQ1_M）   ※先生のコマンドのモデル
+      RAM 48〜64GB  → --family qwen --model IQ2_XS   ※このPC
+      RAM 96GB 以上 → --family qwen --model IQ3_S
+
+【4】インストール（約 70〜76GB ダウンロード、1〜2 時間以上）
+      cmd /c "START-HERE.bat --yes --family qwen --model IQ2_XS --context 262144 --data-dir C:/Users/<ユーザー名>/source/repos/Strata-data --no-start"
+  ・途中で止まっても、同じコマンドを再実行すれば続きから再開
+  ・終わると run-iq2_xs.bat が作られる
+
+【5】設定ファイルを直す（必須）
+  ・Strata\strata-iq2_xs.json をメモ帳で開き、"args" の中を次の形にする
+      "--max-context", "262144",
+      "--kv", "int8",
+      "--vram-reserve-mib", "1006",
+  ・"--kv-resident", "32768" があれば、その 2 つを削除
+  ・カンマの付け忘れ・付けすぎに注意（壊れるとサーバーが起動しない）
+  ・セットアップをやり直したら、この手順も毎回やり直す
+
+【6】サーバーを起動して確認
+  ・run-iq2_xs.bat をダブルクリック（1〜3 分 PC が重くなる）
+  ・ブラウザで http://127.0.0.1:<ポート>/health → "loaded": true
+  ・黒いウィンドウのログに「may stall」「LOW」やスロット数一桁の
+    警告がないこと（あれば VRAM 不足）
+  ・ポートは run-iq2_xs.bat の中の --port の値
+    （標準は 8080、このPCは 18080）
+
+【7】Hermes とつなぐ
+  (1) C:\Users\<ユーザー名>\AppData\Local\hermes\.env をメモ帳で開き、
+      最後に 1 行追加
+        LM_BASE_URL=http://127.0.0.1:<ポート>/v1
+  (2) ターミナルで
+        hermes config set model.context_length 262144
+        hermes config set model.max_tokens 16384
+        hermes config set auxiliary.compression.provider zai
+        hermes config set auxiliary.compression.model glm-5.3-flash
+      ※ max_tokens を設定しないと Hermes が大きすぎる値を送り、
+        Strata がエラーを返す
+  (3) (任意) hermes だけで Strata を使いたいなら既定モデルも変更
+        hermes config set model.default qwen3.8-flash-next-iq2_xs
+        hermes config set model.base_url http://127.0.0.1:<ポート>/v1
+
+【8】最終確認
+      hermes chat -q "Reply with exactly: STRATA-OK" --provider lmstudio -m qwen3.8-flash-next-iq2_xs
+  → 「STRATA-OK」と返れば完成
+
+  手動でやるときの注意:
+  ・【5】JSON の編集ミスでサーバーが起動しなくなる
+  ・【7】ポート番号をサーバーが実際に使っている番号と揃える
 ==============================================================
