@@ -70,7 +70,7 @@ namespace CardGame.App.Tests.E2E
             yield return WaitUntil(() => View.Phase == MatchPhase.Bidding);
             yield return WaitUntil(() => App.Screens.Match.IsShowingFace(0), what: "1枚目が表になる");
 
-            // 入札: あなた 2、CPU 5 → CPU が落札し、あなたに 5 枚（US1-3, US1-4）
+            // 入札: あなた 2、CPU 5 → CPU が落札し、5 枚は場へ消える（US1-3, US1-4、004 FR-201）
             _cpuBids.Enqueue(5);
             _cpuSeconds.Enqueue(1); // はずれ
             yield return BidByMouse(2);
@@ -78,24 +78,24 @@ namespace CardGame.App.Tests.E2E
             StringAssert.Contains("2", TextOf(UiNames.RevealBid(1)));
             StringAssert.Contains("5", TextOf(UiNames.RevealBid(2)));
             StringAssert.Contains("CPU", TextOf(UiNames.RevealWinner));
-            yield return WaitUntil(() => TextOf(UiNames.SeatChips(1)) == "15" && TextOf(UiNames.SeatChips(2)) == "5", what: "支払いの反映");
+            StringAssert.Contains("5 枚 → 場へ", TextOf(UiNames.RevealWinner));
+            yield return WaitUntil(() => TextOf(UiNames.SeatChips(1)) == "10" && TextOf(UiNames.SeatChips(2)) == "5", what: "支払いの反映");
 
             // 2枚目ははずれ → 2枚とも裏に戻る（US1-9）、手番は CPU へ（US1-10）
             yield return WaitUntil(() => View.CurrentPlayer == 1 && View.Phase == MatchPhase.SelectingFirst, what: "手番の移動");
             yield return WaitUntil(() => App.Screens.Match.IsShowingBack(0) && App.Screens.Match.IsShowingBack(1), what: "裏に戻る");
             Assert.IsTrue(IsShown(UiNames.SeatTurnMarker(2)));
 
-            // --- ターン2: 手番=CPU。同額 3 で手番の CPU が落札 → 銀行へ（US1-5, US1-7）、ペア成立（US1-8）
+            // --- ターン2: 手番=CPU。同額 3 で手番の CPU が落札 → 場へ消える（US1-5, US1-7）、ペア成立（US1-8）
             _cpuFirsts.Enqueue(2);
             _cpuBids.Enqueue(3);
             _cpuSeconds.Enqueue(6);
             yield return WaitUntil(() => View.Phase == MatchPhase.Bidding && App.Controller.IsAwaitingHuman, what: "あなたの入札待ち");
             yield return BidByMouse(3);
             yield return WaitUntil(() => View.CurrentPlayer == 0 && View.Phase == MatchPhase.SelectingFirst, what: "ターン2終了");
-            // 手番が自分で落札した 3 枚は金庫へ（あなたには入らない）。2 ターンで 1 周したので全員に利息 +1。
-            Assert.AreEqual(5 - 3 + 1, View.GetChips(1), "手番が自分で落札したら金庫へ");
-            Assert.AreEqual(15 + 1, View.GetChips(0), "あなたのチップは利息分だけ増える");
-            Assert.AreEqual(3, View.BankChips);
+            // 落札した 3 枚は場へ消える。2 ターンで 1 周したので全員に利息 +1。
+            Assert.AreEqual(5 - 3 + 1, View.GetChips(1), "落札者だけが払う");
+            Assert.AreEqual(10 + 1, View.GetChips(0), "あなたのチップは利息分だけ増える");
             Assert.AreEqual(1, View.GetPairs(1));
             Assert.AreEqual("1", TextOf(UiNames.SeatPairs(2)));
             Assert.IsFalse(App.Screens.Match.IsCardVisible(2), "取られたカードは消える");
@@ -109,7 +109,7 @@ namespace CardGame.App.Tests.E2E
             yield return WaitUntil(() => View.Phase == MatchPhase.SelectingSecond && App.Controller.IsAwaitingHuman, what: "2枚目の選択");
             Assert.AreEqual(0, View.Winner);
             Assert.AreEqual(0, View.Price);
-            Assert.AreEqual(16, View.GetChips(0), "全員 0 なので支払いなし");
+            Assert.AreEqual(11, View.GetChips(0), "全員 0 なので支払いなし");
             yield return ClickCard(12);
             yield return WaitUntil(() => View.GetPairs(0) == 1, what: "ペア獲得");
             yield return WaitUntil(() => TextOf(UiNames.SeatPairs(1)) == "1");

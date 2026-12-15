@@ -73,7 +73,7 @@ namespace CardGame.App.Tests.E2E
             App.StartMatch(MatchConfig.Create(PlayerKind.Human, PlayerKind.Cpu));
             yield return WaitForHumanInput();
             yield return ClickCard(0);
-            yield return BidByMouse(3); // 自分で落札 → 金庫へチップが動く演出
+            yield return BidByMouse(3); // 自分で落札 → 場へチップが動く演出
             yield return WaitUntil(() => Find("ChipToken") != null, 10f, "チップの演出");
             yield return Tap(Key.Escape);
             Assert.IsTrue(IsShown(UiNames.OverlayPause));

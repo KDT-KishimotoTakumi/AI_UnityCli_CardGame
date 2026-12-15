@@ -72,21 +72,22 @@ namespace CardGame.App.Tests.E2E
             yield return Next(1);                         // 目的と得点
             yield return FlipGuided(2, 0);                // 1 枚目
             yield return BidGuided(3, 3);                 // 3 枚で入札
-            yield return Next(4);                         // 入札結果と金庫
-            Assert.AreEqual(3, View.BankChips, "自分の手番で自分が落札 → 金庫へ");
+            yield return Next(4);                         // 入札結果と支払い
+            Assert.AreEqual(7, View.GetChips(0), "3 枚は場へ消える（004）");
+            Assert.AreEqual(10, View.GetChips(1));
             yield return FlipGuided(5, 4);                // 2 枚目 → ペア
             yield return Next(6);                         // ペア獲得、次は先生
             Assert.AreEqual(1, View.GetPairs(0));
             yield return BidGuided(7, 0);                 // 先生の手番で 0 入札
-            yield return Next(8);                         // 金庫と利息
-            Assert.AreEqual(5, View.BankChips);
+            yield return Next(8);                         // 先生の支払いと利息
+            Assert.AreEqual(10 - 2 + 1, View.GetChips(1));
             Assert.AreEqual(1, View.History[1].InterestPaid);
-            yield return FlipGuided(9, 3);                // 金庫をめくる
+            yield return FlipGuided(9, 3);                // 1 枚目
             yield return BidGuided(10, 5);                // 5 枚で入札
-            yield return FlipGuided(11, 7);               // 金庫のペア → 総取り
-            yield return Next(12);                        // 総取りと履歴
-            Assert.AreEqual(10, View.History[2].Jackpot);
-            Assert.AreEqual(13, View.GetChips(0));
+            yield return FlipGuided(11, 7);               // ペア
+            yield return Next(12);                        // ペアと履歴
+            Assert.AreEqual(2, View.GetPairs(0));
+            Assert.AreEqual(10 - 3 + 1 - 5, View.GetChips(0));
             StringAssert.Contains("#3", TextOf(UiNames.LabelHistory));
 
             // 完了画面（FR-207）

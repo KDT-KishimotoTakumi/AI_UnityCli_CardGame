@@ -74,7 +74,7 @@ namespace CardGame.Ai.Tests
                 var result = MatchSimulator.Play(match, brains);
                 Assert.AreEqual(4, result.Entries.Count);
                 Assert.IsTrue(Enumerable.Range(0, 4).All(s => match.GetChips(s) >= 0));
-                Assert.AreEqual(40 + match.InterestPaidTotal, Enumerable.Range(0, 4).Sum(match.GetChips) + match.BankChips);
+                Assert.AreEqual(40 + match.InterestPaidTotal - match.History.Sum(t => t.Price), Enumerable.Range(0, 4).Sum(match.GetChips));
             }
         }
     }

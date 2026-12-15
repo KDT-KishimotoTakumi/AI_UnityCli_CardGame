@@ -6,21 +6,19 @@ namespace CardGame.Core.Tests
     public class BidResolverTests
     {
         [Test]
-        public void HighestBidWins_AndPaysTurnPlayer()
+        public void HighestBidWins()
         {
             var r = BidResolver.Resolve(0, new[] { 2, 5, 3, 0 });
             Assert.AreEqual(1, r.Winner);
             Assert.AreEqual(5, r.Price);
-            Assert.AreEqual(0, r.PaidTo);
         }
 
         [Test]
-        public void TurnPlayerWins_PaysBank()
+        public void TurnPlayerWins_WithHighestBid()
         {
             var r = BidResolver.Resolve(2, new[] { 1, 0, 4, 3 });
             Assert.AreEqual(2, r.Winner);
             Assert.AreEqual(4, r.Price);
-            Assert.IsNull(r.PaidTo);
         }
 
         [Test]
@@ -29,7 +27,6 @@ namespace CardGame.Core.Tests
             var r = BidResolver.Resolve(1, new[] { 0, 0, 0 });
             Assert.AreEqual(1, r.Winner);
             Assert.AreEqual(0, r.Price);
-            Assert.IsNull(r.PaidTo);
         }
 
         [Test]
@@ -37,7 +34,6 @@ namespace CardGame.Core.Tests
         {
             var r = BidResolver.Resolve(1, new[] { 3, 3, 3, 1 });
             Assert.AreEqual(1, r.Winner);
-            Assert.IsNull(r.PaidTo);
         }
 
         [Test]
@@ -47,7 +43,6 @@ namespace CardGame.Core.Tests
             var r = BidResolver.Resolve(2, new[] { 4, 4, 1, 0 });
             Assert.AreEqual(0, r.Winner);
             Assert.AreEqual(4, r.Price);
-            Assert.AreEqual(2, r.PaidTo);
         }
 
         [Test]
@@ -56,7 +51,6 @@ namespace CardGame.Core.Tests
             // 手番=3。候補は席1と席2。3→0→1→2 なので席1が勝つ。
             var r = BidResolver.Resolve(3, new[] { 0, 2, 2, 1 });
             Assert.AreEqual(1, r.Winner);
-            Assert.AreEqual(3, r.PaidTo);
         }
 
         [Test]

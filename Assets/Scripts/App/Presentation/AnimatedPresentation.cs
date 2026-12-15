@@ -52,19 +52,9 @@ namespace CardGame.App.Presentation
             if (view.Price > 0)
             {
                 _sfx.Play(SfxKind.Chip);
-                var from = screen.SeatAnchor(view.Winner.Value);
-                var to = view.PaidTo.HasValue ? screen.SeatAnchor(view.PaidTo.Value) : MatchScreen.BankAnchor;
-                yield return MoveToken(screen, view.Price, from, to);
+                // 支払いは場（盤面の中央）へ消える（004 FR-201）
+                yield return MoveToken(screen, view.Price, screen.SeatAnchor(view.Winner.Value), MatchScreen.BoardCenter);
             }
-            IsAnimating = false;
-        }
-
-        public IEnumerator Jackpot(MatchScreen screen, int seat, int amount)
-        {
-            IsAnimating = true;
-            _sfx.Play(SfxKind.Reveal);
-            _sfx.Play(SfxKind.Chip);
-            yield return MoveToken(screen, amount, MatchScreen.BankAnchor, screen.SeatAnchor(seat));
             IsAnimating = false;
         }
 

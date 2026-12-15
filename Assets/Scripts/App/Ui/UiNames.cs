@@ -36,8 +36,6 @@ namespace CardGame.App
         public const string ButtonTutorialPlay = "Button.TutorialPlay";
         public static string TutorialHighlight(int index) => $"Tutorial.Highlight.{index}";
 
-        public const string PanelVault = "Panel.Vault";
-        public const string LabelVault = "Label.Vault";
         public const string PanelHistory = "Panel.History";
         public const string LabelHistory = "Label.History";
 

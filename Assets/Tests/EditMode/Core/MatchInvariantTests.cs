@@ -47,7 +47,8 @@ namespace CardGame.Core.Tests
 
                     var chips = Enumerable.Range(0, m.PlayerCount).Select(m.GetChips).ToArray();
                     Assert.IsTrue(chips.All(c => c >= 0));
-                    Assert.AreEqual(totalChips + m.InterestPaidTotal, chips.Sum() + m.BankChips, "Σチップ + 金庫 = 初期 + 利息");
+                    var paid = m.History.Sum(t => t.Price) + (m.Phase == MatchPhase.SelectingSecond || m.Phase == MatchPhase.TurnResolved ? m.Price : 0);
+                    Assert.AreEqual(totalChips + m.InterestPaidTotal - paid, chips.Sum(), "004: Σチップ = 初期 + 利息 − 支払い");
                     var pairs = Enumerable.Range(0, m.PlayerCount).Sum(m.GetPairs);
                     Assert.AreEqual(m.CardCount, pairs * 2 + m.RemainingCount);
                     for (var i = 0; i < m.CardCount; i++)
@@ -59,7 +60,6 @@ namespace CardGame.Core.Tests
                     }
                 }
                 var result = m.GetResult();
-                Assert.AreEqual(0, m.BankChips, "最後は必ずペアで終わるので、金庫は空になる");
                 Assert.AreEqual(players, result.Entries.Count);
                 Assert.AreEqual(1, result.Entries[0].Rank);
             }

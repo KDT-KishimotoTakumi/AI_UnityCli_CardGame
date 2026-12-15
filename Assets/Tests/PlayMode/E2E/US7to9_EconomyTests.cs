@@ -7,10 +7,10 @@ using UnityEngine.TestTools;
 
 namespace CardGame.App.Tests.E2E
 {
-    /// <summary>002: 金庫（US7）・利息（US8）・入札の履歴（US9）を画面から確認する。</summary>
+    /// <summary>004: 支払いは場へ（US13）・金庫なし（US14）。002: 利息（US8）・入札の履歴（US9）を画面から確認する。</summary>
     public class US7to9_EconomyTests : E2ETestBase
     {
-        // 位置 3 と 7 が金庫（絵柄 3）
+        // 位置 3 と 7 が以前の金庫の絵柄（絵柄 3）
         private static readonly int[] Layout2 = { 0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7, 4, 5, 6, 7 };
 
         private readonly Queue<int> _cpuFirsts = new Queue<int>();
@@ -51,21 +51,23 @@ namespace CardGame.App.Tests.E2E
         }
 
         [UnityTest]
-        public IEnumerator US7_and_US8_VaultJackpotAndInterest()
+        public IEnumerator US13_US14_US8_PaymentsVanish_NoVault_Interest()
         {
             yield return StartScripted();
-            Assert.IsTrue(IsShown(UiNames.PanelVault));
-            Assert.AreEqual("0", TextOf(UiNames.LabelVault));
+            Assert.IsNull(Find("Panel.Vault"), "US14-1: 金庫の表示はない");
 
-            // ターン1: あなたの手番。4 枚で自分が落札 → 金庫へ（US7-1）
+            // ターン1: あなたの手番。4 枚で自分が落札 → 場へ消える（US13-1・US13-3）
             yield return WaitForHumanInput();
             yield return ClickCard(0);
             yield return BidByMouse(4);
-            yield return WaitUntil(() => TextOf(UiNames.LabelVault) == "4", what: "金庫 4");
+            yield return WaitUntil(() => IsShown(UiNames.PanelReveal), what: "入札結果");
+            StringAssert.Contains("4 枚 → 場へ", TextOf(UiNames.RevealWinner), "US13-3: 支払いが場へ消えたことが分かる");
             yield return WaitUntil(() => App.Controller.Awaiting == Play.MatchController.AwaitMode.SecondCard);
+            Assert.AreEqual(6, View.GetChips(0));
+            Assert.AreEqual(10, View.GetChips(1), "他の人は変わらない");
             yield return ClickCard(1); // はずれ
 
-            // ターン2: CPU が金庫をめくり、2 枚で自分が落札して金庫のペアを取る（US7-2）。1 周したので利息（US8-1）
+            // ターン2: CPU が以前の金庫の絵柄をめくり、2 枚で自分が落札してペアを取る（US14-2）。1 周したので利息（US8-1）
             _cpuFirsts.Enqueue(3);
             _cpuBids.Enqueue(2);
             _cpuSeconds.Enqueue(7);
@@ -79,14 +81,32 @@ namespace CardGame.App.Tests.E2E
                 return View.CurrentPlayer == 0 && View.Phase == MatchPhase.SelectingFirst && App.Controller.IsAwaitingHuman;
             }, seen, "ターン2の終了");
 
-            Assert.IsTrue(seen.Any(t => t.Contains("金庫を開けた") && t.Contains("6")), "金庫の獲得の告知: " + string.Join(" | ", seen));
+            Assert.AreEqual(true, View.History[1].Matched);
+            Assert.IsFalse(seen.Any(t => t.Contains("金庫")), "US14-2: 金庫の告知はない: " + string.Join(" | ", seen));
             Assert.IsTrue(seen.Any(t => t.Contains("利息")), "利息の告知: " + string.Join(" | ", seen));
             Assert.IsTrue(sawToken, "チップが動く演出");
-            Assert.AreEqual("0", TextOf(UiNames.LabelVault), "金庫は空になる");
             Assert.AreEqual(10 - 4 + 1, View.GetChips(0), "あなた: 10 - 4 + 利息 1");
-            Assert.AreEqual(10 - 2 + 6 + 1, View.GetChips(1), "CPU: 10 - 2 + 金庫 6 + 利息 1");
+            Assert.AreEqual(10 - 2 + 1, View.GetChips(1), "CPU: 10 - 2 + 利息 1（総取りなし）");
             Assert.AreEqual("7", TextOf(UiNames.SeatChips(1)));
-            Assert.AreEqual("15", TextOf(UiNames.SeatChips(2)));
+            Assert.AreEqual("9", TextOf(UiNames.SeatChips(2)));
+        }
+
+        [UnityTest]
+        public IEnumerator US13_2_OtherWinner_TurnPlayerReceivesNothing()
+        {
+            yield return StartScripted();
+            // ターン1: あなたの手番。あなた 1 枚、CPU 3 枚 → CPU が落札し、3 枚は場へ消える
+            _cpuBids.Enqueue(3);
+            _cpuSeconds.Enqueue(1);
+            yield return WaitForHumanInput();
+            yield return ClickCard(0);
+            yield return BidByMouse(1);
+            yield return WaitUntil(() => IsShown(UiNames.PanelReveal), what: "入札結果");
+            StringAssert.Contains("3 枚 → 場へ", TextOf(UiNames.RevealWinner));
+            yield return WaitUntil(() => View.History.Count == 1, what: "ターン1の終了");
+            Assert.AreEqual(1, View.History[0].Winner);
+            Assert.AreEqual(10, View.GetChips(0), "US13-2: 手番の人には入らない");
+            Assert.AreEqual(7, View.GetChips(1));
         }
 
         [UnityTest]

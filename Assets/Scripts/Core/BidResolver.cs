@@ -3,18 +3,16 @@ using System.Collections.Generic;
 
 namespace CardGame.Core
 {
-    /// <summary>入札の解決結果（data-model.md BidResolution）。PaidTo が null なら銀行。</summary>
+    /// <summary>入札の解決結果（data-model.md BidResolution）。支払いは常に場へ消える（004 FR-201）。</summary>
     public readonly struct BidResolution
     {
         public int Winner { get; }
         public int Price { get; }
-        public int? PaidTo { get; }
 
-        public BidResolution(int winner, int price, int? paidTo)
+        public BidResolution(int winner, int price)
         {
             Winner = winner;
             Price = price;
-            PaidTo = paidTo;
         }
     }
 
@@ -61,8 +59,7 @@ namespace CardGame.Core
                 }
             }
 
-            int? paidTo = winner == turnPlayer ? (int?)null : turnPlayer;
-            return new BidResolution(winner, max, paidTo);
+            return new BidResolution(winner, max);
         }
     }
 }

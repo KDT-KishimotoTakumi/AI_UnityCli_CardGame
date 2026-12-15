@@ -48,7 +48,6 @@ namespace CardGame.Core.Tests
             Assert.AreEqual(10, m.GetChips(0));
             Assert.AreEqual(10, m.GetChips(1));
             Assert.AreEqual(0, m.GetPairs(0));
-            Assert.AreEqual(0, m.BankChips);
             Assert.IsNull(m.FirstCard);
             Assert.IsNull(m.Winner);
             Assert.IsEmpty(m.RevealedBids);
@@ -138,7 +137,7 @@ namespace CardGame.Core.Tests
         }
 
         [Test]
-        public void AllBids_RevealAndPayTurnPlayer()
+        public void AllBids_Reveal_WinnerPaysToField()
         {
             var m = NewMatch(firstPlayer: 0);
             m.FlipFirst(0);
@@ -147,23 +146,19 @@ namespace CardGame.Core.Tests
             CollectionAssert.AreEqual(new[] { 2, 5 }, m.RevealedBids);
             Assert.AreEqual(1, m.Winner);
             Assert.AreEqual(5, m.Price);
-            Assert.AreEqual(0, m.PaidTo);
-            Assert.AreEqual(15, m.GetChips(0));
+            Assert.AreEqual(10, m.GetChips(0), "004 FR-201: 手番の人には入らない");
             Assert.AreEqual(5, m.GetChips(1));
-            Assert.AreEqual(0, m.BankChips);
         }
 
         [Test]
-        public void TurnPlayerWins_PaysBank()
+        public void TurnPlayerWins_PaysToField()
         {
             var m = NewMatch(firstPlayer: 1);
             m.FlipFirst(0);
             BidAll(m, 1, 4);
             Assert.AreEqual(1, m.Winner);
-            Assert.IsNull(m.PaidTo);
             Assert.AreEqual(6, m.GetChips(1));
             Assert.AreEqual(10, m.GetChips(0));
-            Assert.AreEqual(4, m.BankChips);
         }
 
         [Test]
@@ -248,7 +243,6 @@ namespace CardGame.Core.Tests
             Assert.AreEqual(2, m.History[0].Winner);
             Assert.AreEqual(1, m.History[0].TurnPlayer);
             Assert.AreEqual(3, m.History[0].Price);
-            Assert.AreEqual(1, m.History[0].PaidTo);
             Assert.AreEqual(true, m.History[0].Matched);
             CollectionAssert.AreEqual(new[] { 0, 0, 3 }, m.History[0].Bids);
         }
@@ -278,7 +272,7 @@ namespace CardGame.Core.Tests
             {
                 Assert.AreEqual(MatchPhase.SelectingFirst, m.Phase);
                 Assert.IsTrue(m.FlipFirst(pair[0]).Ok);
-                // 席0は毎回1、席1は0を入札 → 席0が落札（手番が席1のときは席1へ支払い）
+                // 席0は毎回1、席1は0を入札 → 席0が落札（支払いは場へ消える）
                 BidAll(m, Math.Min(1, m.GetChips(0)), 0);
                 Assert.IsTrue(m.FlipSecond(pair[1]).Ok);
                 Assert.IsTrue(m.AdvanceTurn().Ok);
@@ -294,11 +288,9 @@ namespace CardGame.Core.Tests
             Assert.AreEqual(0, result.Entries[0].Seat);
             Assert.AreEqual(1, result.Entries[0].Rank);
             Assert.AreEqual(m.GetChips(0) + 80, result.Entries[0].Score);
-            // 手番が席0のときは金庫へ、席1のときは席1へ。4 ターン目（絵柄 3 = 金庫）で金庫の 2 枚を席0が獲得。
-            // 2・4・6 ターン後に利息 +1（8 ターン目は試合終了なので配らない）。最後のペアで残りの金庫 2 枚も席0へ。
-            Assert.AreEqual(0, m.BankChips);
-            Assert.AreEqual(17, m.GetChips(1));
-            Assert.AreEqual(9, m.GetChips(0));
+            // 席0は 8 ターンで 8 枚を場へ払う。2・4・6 ターン後に利息 +1（8 ターン目は試合終了なので配らない）。
+            Assert.AreEqual(13, m.GetChips(1));
+            Assert.AreEqual(5, m.GetChips(0));
             Assert.AreEqual(6, m.InterestPaidTotal);
         }
 

@@ -31,17 +31,14 @@ namespace CardGame.Core
         public int Number { get; internal set; }
         public int TurnPlayer { get; internal set; }
 
-        /// <summary>このターンに金庫から獲得した枚数（002 FR-102）。</summary>
-        public int Jackpot { get; internal set; }
-
         /// <summary>このターンの後に全員へ配った利息（1 人あたり。002 FR-104）。</summary>
         public int InterestPaid { get; internal set; }
         public int? FirstCard { get; internal set; }
         public int? FirstSymbol { get; internal set; }
         public IReadOnlyList<int> Bids { get; internal set; } = Array.Empty<int>();
         public int? Winner { get; internal set; }
+        /// <summary>落札額。支払いは場から取り除かれる（004 FR-201）。</summary>
         public int Price { get; internal set; }
-        public int? PaidTo { get; internal set; }
         public int? SecondCard { get; internal set; }
         public int? SecondSymbol { get; internal set; }
         public bool? Matched { get; internal set; }
@@ -60,15 +57,10 @@ namespace CardGame.Core
         int InitialChips { get; }
         int PairPoint { get; }
 
-        /// <summary>金庫の残高（手番の人が自分で落札したときの支払いが貯まる）。</summary>
-        int BankChips { get; }
-
         /// <summary>これまでに配った利息の合計（全員分）。</summary>
         int InterestPaidTotal { get; }
         TurnRecord CurrentTurn { get; }
         IReadOnlyList<TurnRecord> History { get; }
-        bool IsJackpotSymbol(int symbol);
-        int GetSafePairs(int seat);
         int GetLastPairTurn(int seat);
         SeatConfig GetSeat(int seat);
         CardState GetCardState(int index);
@@ -78,7 +70,6 @@ namespace CardGame.Core
         int? FirstCard { get; }
         int? Winner { get; }
         int Price { get; }
-        int? PaidTo { get; }
         bool? LastMatched { get; }
         IReadOnlyList<int> RevealedBids { get; }
         bool HasSubmittedBid(int seat);
@@ -91,7 +82,6 @@ namespace CardGame.Core
         private readonly Board _board;
         private readonly int[] _chips;
         private readonly int[] _pairs;
-        private readonly int[] _safePairs;
         private readonly int[] _lastPairTurn;
         private readonly int?[] _pendingBids;
         private int _turnNumber;
@@ -104,7 +94,6 @@ namespace CardGame.Core
         public int CurrentPlayer { get; private set; }
         public TurnRecord CurrentTurn { get; private set; }
         public IReadOnlyList<TurnRecord> History => _history;
-        public int BankChips { get; private set; }
         public int InterestPaidTotal { get; private set; }
 
         public int PlayerCount => _config.PlayerCount;
@@ -119,7 +108,6 @@ namespace CardGame.Core
         public int? FirstCard => CurrentTurn.FirstCard;
         public int? Winner => CurrentTurn.Winner;
         public int Price => CurrentTurn.Price;
-        public int? PaidTo => CurrentTurn.PaidTo;
         public bool? LastMatched => CurrentTurn.Matched;
         public IReadOnlyList<int> RevealedBids => CurrentTurn.Bids;
 
@@ -129,7 +117,6 @@ namespace CardGame.Core
             _board = board;
             _chips = Enumerable.Repeat(config.InitialChips, config.PlayerCount).ToArray();
             _pairs = new int[config.PlayerCount];
-            _safePairs = new int[config.PlayerCount];
             _lastPairTurn = new int[config.PlayerCount];
             _pendingBids = new int?[config.PlayerCount];
             BeginTurn(firstPlayer);
@@ -177,9 +164,7 @@ namespace CardGame.Core
         public CardState GetCardState(int index) => _board.GetState(index);
         public int GetChips(int seat) => _chips[seat];
         public int GetPairs(int seat) => _pairs[seat];
-        public int GetSafePairs(int seat) => _safePairs[seat];
         public int GetLastPairTurn(int seat) => _lastPairTurn[seat];
-        public bool IsJackpotSymbol(int symbol) => new Symbol(symbol).Shape == _config.JackpotShape;
         public bool HasSubmittedBid(int seat) => _pendingBids[seat].HasValue;
 
         public int? GetVisibleSymbol(int index)
@@ -259,18 +244,6 @@ namespace CardGame.Core
                 var winner = CurrentTurn.Winner.Value;
                 _pairs[winner]++;
                 _lastPairTurn[winner] = CurrentTurn.Number;
-                var isSafePair = IsJackpotSymbol(CurrentTurn.FirstSymbol.Value);
-                if (isSafePair)
-                {
-                    _safePairs[winner]++;
-                }
-                if (isSafePair || _board.RemainingCount == 0)
-                {
-                    // 金庫のペア、または最後のペア: 金庫の中身を総取り
-                    CurrentTurn.Jackpot = BankChips;
-                    _chips[winner] += BankChips;
-                    BankChips = 0;
-                }
                 CardTaken?.Invoke(first);
                 CardTaken?.Invoke(cardIndex);
             }
@@ -316,7 +289,7 @@ namespace CardGame.Core
                 throw new InvalidOperationException("試合が終わっていない");
             }
             var standings = Enumerable.Range(0, PlayerCount)
-                .Select(s => new PlayerStanding(s, GetSeat(s).DisplayName, _pairs[s], _chips[s], _safePairs[s], _lastPairTurn[s]))
+                .Select(s => new PlayerStanding(s, GetSeat(s).DisplayName, _pairs[s], _chips[s], _lastPairTurn[s]))
                 .ToList();
             return Scoring.Rank(standings, PairPoint);
         }
@@ -336,19 +309,11 @@ namespace CardGame.Core
         {
             var bids = _pendingBids.Select(b => b.Value).ToArray();
             var resolution = BidResolver.Resolve(CurrentPlayer, bids);
+            // 支払いは誰が落札しても場から取り除く（004 FR-201）
             _chips[resolution.Winner] -= resolution.Price;
-            if (resolution.PaidTo.HasValue)
-            {
-                _chips[resolution.PaidTo.Value] += resolution.Price;
-            }
-            else
-            {
-                BankChips += resolution.Price;
-            }
             CurrentTurn.Bids = Array.AsReadOnly(bids);
             CurrentTurn.Winner = resolution.Winner;
             CurrentTurn.Price = resolution.Price;
-            CurrentTurn.PaidTo = resolution.PaidTo;
             Phase = MatchPhase.SelectingSecond;
         }
 

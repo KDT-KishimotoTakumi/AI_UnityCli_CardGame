@@ -57,13 +57,13 @@ namespace CardGame.Ai.Tests
         }
 
         [Test]
-        public void Strong_KnownPartner_AsNonTurnPlayer_BidsUpToBreakEven()
+        public void Strong_KnownPartner_AsNonTurnPlayer_BidsHalfValue()
         {
             var m = NewMatch(0);
             m.FlipFirst(0);
             var cpu = Make(CpuDifficulty.Strong, 1);
             cpu.Observe(4, 0);
-            Assert.AreEqual(4, cpu.ChooseBid(m), "相手に渡る分を考え 10 点の 4 割");
+            Assert.AreEqual(5, cpu.ChooseBid(m), "004 FR-205: 支払いは場へ消えるので手番でなくても 10 点の 5 割");
         }
 
         [Test]

@@ -44,21 +44,17 @@ namespace CardGame.Core
         /// <summary>全員の手番が 1 周するごとに配る利息（002 FR-104）。</summary>
         public int InterestPerRound { get; }
 
-        /// <summary>このペアを取ると金庫の中身を総取りできる図柄（002 FR-102）。</summary>
-        public SymbolShape JackpotShape { get; }
-
         public int PlayerCount => Seats.Count;
         public int HumanCount => Seats.Count(s => s.Kind == PlayerKind.Human);
 
         public MatchConfig(IReadOnlyList<SeatConfig> seats, int initialChips = 10, int pairPoint = 10,
-            int interestPerRound = 1, SymbolShape jackpotShape = SymbolShape.Safe)
+            int interestPerRound = 1)
         {
             if (interestPerRound < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(interestPerRound));
             }
             InterestPerRound = interestPerRound;
-            JackpotShape = jackpotShape;
             if (seats == null)
             {
                 throw new ArgumentNullException(nameof(seats));

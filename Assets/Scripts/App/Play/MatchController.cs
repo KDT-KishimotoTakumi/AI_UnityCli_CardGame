@@ -229,13 +229,6 @@ namespace CardGame.App.Play
             {
                 SetPhase($"{Name(winner)}さんがペアを獲得！");
                 yield return _presentation.Take(_screen, first, second);
-                if (turn.Jackpot > 0)
-                {
-                    SetPhase($"金庫を開けた！ {Name(winner)}さんが {turn.Jackpot} 枚獲得！");
-                    yield return _presentation.Jackpot(_screen, winner, turn.Jackpot);
-                    _screen.RefreshSeats(_match);
-                    yield return Wait(ResultHold);
-                }
             }
             else
             {

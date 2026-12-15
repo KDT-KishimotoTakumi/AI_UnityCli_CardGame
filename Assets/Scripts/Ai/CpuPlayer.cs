@@ -75,6 +75,9 @@ namespace CardGame.Ai
             return Pick(unknown.Count > 0 ? unknown : faceDown);
         }
 
+        /// <summary>つよいが出す上限（ペアの期待値に対する割合）。</summary>
+        private const double StrongShare = 0.5;
+
         /// <summary>入札額（0..所持チップ）。強さごとの方式は research.md R4。</summary>
         public int ChooseBid(IMatchView view)
         {
@@ -88,15 +91,15 @@ namespace CardGame.Ai
                     bid = StrongBid(view);
                     break;
                 default:
-                    bid = KnowsPartner(view) ? 4 + _random.Next(3) + VaultBonus(view) / 2 : _random.Next(2);
+                    bid = KnowsPartner(view) ? 4 + _random.Next(3) : _random.Next(2);
                     break;
             }
             return Math.Max(0, Math.Min(view.GetChips(Seat), bid));
         }
 
         /// <summary>
-        /// つよい: 当たる確率 p とペアの価値から期待値 V = p × PairPoint を求め、
-        /// 自分が手番なら（支払いは銀行に消える）V の 5 割、手番でなければ（支払いが相手に渡る）4 割まで出す。
+        /// つよい: 当たる確率 p とペアの価値から期待値 V = p × PairPoint を求め、V の 5 割まで出す。
+        /// 支払いは誰が落札しても場へ消えるので、手番かどうかで変えない（004 FR-205）。
         /// </summary>
         private int StrongBid(IMatchView view)
         {
@@ -112,17 +115,7 @@ namespace CardGame.Ai
                 var candidates = FaceDown(view, first).Count(i => !Memory.Knows(i) || Memory.Recall(i) == symbol);
                 p = candidates > 0 ? 1.0 / candidates : 0.0;
             }
-            var value = p * (view.PairPoint + VaultBonus(view));
-            var share = view.CurrentPlayer == Seat ? 0.5 : 0.4;
-            return (int)Math.Floor(value * share + 1e-9);
-        }
-
-        /// <summary>1枚目が金庫の図柄、または最後のペアなら、ペアの価値に金庫の中身が加わる（002 FR-108, FR-110）。</summary>
-        private static int VaultBonus(IMatchView view)
-        {
-            var symbol = view.FirstCard.HasValue ? view.GetVisibleSymbol(view.FirstCard.Value) : null;
-            var opensVault = symbol.HasValue && (view.IsJackpotSymbol(symbol.Value) || view.RemainingCount == 2);
-            return opensVault ? view.BankChips : 0;
+            return (int)Math.Floor(p * view.PairPoint * StrongShare + 1e-9);
         }
 
         /// <summary>2枚目: 相方を覚えていればその位置。なければ相方でないと分かっているカードを除いて選ぶ。</summary>

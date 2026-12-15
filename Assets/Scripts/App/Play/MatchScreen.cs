@@ -77,8 +77,6 @@ namespace CardGame.App.Play
     /// <summary>対戦画面。ルールの判断は持たず、MatchController の指示で表示を変える。</summary>
     public sealed class MatchScreen
     {
-        /// <summary>金庫パネルの位置（チップ移動の演出で「金庫」側の始点・終点）。</summary>
-        public static readonly Vector2 BankAnchor = new Vector2(-770, -440);
         public static readonly Vector2 BoardCenter = new Vector2(10, -40);
         public static readonly Vector2 BoardArea = new Vector2(1160, 880);
 
@@ -90,7 +88,6 @@ namespace CardGame.App.Play
         private Text _bidTitle;
         private Text _bidAmountText;
         private Text _revealWinner;
-        private readonly Text _vault;
         private readonly Text _history;
 
         public const int HistoryLength = 5;
@@ -143,12 +140,6 @@ namespace CardGame.App.Play
             var history = UiFactory.Panel(UiNames.PanelHistory, Root.transform, new Vector2(775, -25), new Vector2(330, 270), Palette.Panel);
             UiFactory.Label("Title", history, "入札の履歴", 26, new Vector2(0, 110), new Vector2(300, 40), TextAnchor.MiddleCenter, Palette.Accent);
             _history = UiFactory.Label(UiNames.LabelHistory, history, "まだありません", 20, new Vector2(0, -20), new Vector2(310, 220), TextAnchor.UpperLeft);
-
-            // 金庫（左下）
-            var vault = UiFactory.Panel(UiNames.PanelVault, Root.transform, BankAnchor, new Vector2(330, 110), Palette.PanelSolid);
-            UiFactory.Label("Caption", vault, "金庫", 30, new Vector2(-95, 0), new Vector2(120, 100), TextAnchor.MiddleCenter, Palette.Accent);
-            _vault = UiFactory.Label(UiNames.LabelVault, vault, "0", 52, new Vector2(30, 0), new Vector2(130, 100), TextAnchor.MiddleRight, Palette.Accent);
-            UiFactory.Label("Unit", vault, "枚", 30, new Vector2(138, -8), new Vector2(44, 60), TextAnchor.MiddleLeft);
         }
 
         /// <summary>試合に合わせて盤面と席を作り直す。</summary>
@@ -225,7 +216,6 @@ namespace CardGame.App.Play
                 _seats[s].Pairs.text = view.GetPairs(s).ToString();
                 _seats[s].TurnMarker.SetActive(s == view.CurrentPlayer);
             }
-            _vault.text = view.BankChips.ToString();
         }
 
         /// <summary>直近 HistoryLength ターンの入札結果を新しい順に表示する（002 FR-106）。</summary>
@@ -247,8 +237,7 @@ namespace CardGame.App.Play
                     bids.Add($"{mark}{view.GetSeat(s).DisplayName} {turn.Bids[s]}");
                 }
                 var result = turn.Matched == true ? "成立" : "はずれ";
-                var jackpot = turn.Jackpot > 0 ? $"（金庫 +{turn.Jackpot}）" : "";
-                lines.Add($"#{turn.Number} {string.Join(" / ", bids)}  {result}{jackpot}");
+                lines.Add($"#{turn.Number} {string.Join(" / ", bids)}  {result}");
             }
             _history.text = string.Join("\n", lines);
         }
@@ -363,9 +352,9 @@ namespace CardGame.App.Play
                 }
             }
             var winner = view.GetSeat(view.Winner.Value).DisplayName;
-            var to = view.PaidTo.HasValue ? view.GetSeat(view.PaidTo.Value).DisplayName + "さんへ" : "金庫へ";
+            // 支払いは誰が落札しても場へ消える（004 FR-203）
             _revealWinner.text = view.Price > 0
-                ? $"落札: {winner}\n{view.Price} 枚 → {to}"
+                ? $"落札: {winner}\n{view.Price} 枚 → 場へ"
                 : $"落札: {winner}\n（支払いなし）";
             RevealPanel.SetActive(true);
         }

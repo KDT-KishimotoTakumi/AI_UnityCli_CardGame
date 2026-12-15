@@ -43,24 +43,12 @@ namespace CardGame.Core.Tests
         }
 
         [Test]
-        public void US10_1_SameScoreAndPairs_SafePairHolderRanksHigher()
+        public void FR204_SameScoreAndPairs_MostRecentPairRanksHigher()
         {
             var result = Scoring.Rank(new[]
             {
-                new PlayerStanding(0, "A", 2, 5, safePairs: 0, lastPairTurn: 9),
-                new PlayerStanding(1, "B", 2, 5, safePairs: 1, lastPairTurn: 3),
-            }, 10);
-            Assert.AreEqual(1, result.Entries[0].Seat);
-            CollectionAssert.AreEqual(new[] { 1, 2 }, result.Entries.Select(e => e.Rank).ToArray());
-        }
-
-        [Test]
-        public void US10_2_ThenMostRecentPairRanksHigher()
-        {
-            var result = Scoring.Rank(new[]
-            {
-                new PlayerStanding(0, "A", 2, 5, safePairs: 1, lastPairTurn: 4),
-                new PlayerStanding(1, "B", 2, 5, safePairs: 1, lastPairTurn: 7),
+                new PlayerStanding(0, "A", 2, 5, lastPairTurn: 4),
+                new PlayerStanding(1, "B", 2, 5, lastPairTurn: 7),
             }, 10);
             Assert.AreEqual(1, result.Entries[0].Seat);
             Assert.AreEqual(2, result.Entries[1].Rank);
@@ -75,7 +63,7 @@ namespace CardGame.Core.Tests
                 new PlayerStanding(1, "B", 0, 5),
             }, 10);
             CollectionAssert.AreEqual(new[] { 1, 1 }, result.Entries.Select(e => e.Rank).ToArray());
-            Assert.AreEqual(0, result.Entries[0].SafePairs);
+            Assert.AreEqual(0, result.Entries[0].LastPairTurn);
         }
 
         [Test]

@@ -3,10 +3,10 @@ using NUnit.Framework;
 
 namespace CardGame.Core.Tests
 {
-    /// <summary>002: 金庫（US7）と利息（US8）。</summary>
+    /// <summary>004: 支払いは場へ消える（US13）・金庫なし（US14）。002: 利息（US8）。</summary>
     public class EconomyTests
     {
-        // 2人戦 4×4。絵柄 3 は「金庫」（金）。位置 3 と 7 が金庫のペア。
+        // 2人戦 4×4。絵柄 3 は以前の「金庫」（金）。位置 3 と 7。
         private static readonly int[] Layout2 = { 0, 1, 2, 3, 0, 1, 2, 3, 4, 5, 6, 7, 4, 5, 6, 7 };
 
         private static Match NewMatch(int firstPlayer = 0, int interest = 1)
@@ -29,111 +29,72 @@ namespace CardGame.Core.Tests
         }
 
         [Test]
-        public void JackpotShape_IsSafeByDefault()
-        {
-            var m = NewMatch();
-            Assert.IsTrue(m.IsJackpotSymbol(3));
-            Assert.IsTrue(m.IsJackpotSymbol(9));
-            Assert.IsFalse(m.IsJackpotSymbol(0));
-        }
-
-        [Test]
-        public void US7_1_SelfWinGoesToVault()
+        public void US13_1_SelfWinPaymentDisappears()
         {
             var m = NewMatch(firstPlayer: 0);
-            Turn(m, 0, 1, 4, 0); // 手番の A が 4 枚で落札 → 金庫へ
-            Assert.AreEqual(4, m.BankChips);
+            Turn(m, 0, 1, 4, 0); // 手番の A が 4 枚で落札 → 場へ消える
             Assert.AreEqual(6, m.GetChips(0), "10 - 4（利息はまだ）");
+            Assert.AreEqual(10, m.GetChips(1), "他の人は変わらない");
         }
 
         [Test]
-        public void US7_2_SafePairTakesWholeVault()
+        public void US13_2_OtherWinPaymentDisappears_TurnPlayerGetsNothing()
         {
             var m = NewMatch(firstPlayer: 0);
-            Turn(m, 0, 1, 3, 0);     // A: 金庫に 3
-            Turn(m, 8, 9, 2, 5);     // B の手番で B が 5 で落札 → 金庫に 5（合計 8）。1周したので利息 +1
-            Assert.AreEqual(8, m.BankChips);
-            var before = m.GetChips(0);
-            Assert.IsTrue(m.FlipFirst(3).Ok); // 金庫
+            Turn(m, 0, 1, 1, 3); // 手番は A、B が 3 枚で落札 → 場へ消える（A には入らない）
+            Assert.AreEqual(1, m.History[0].Winner);
+            Assert.AreEqual(3, m.History[0].Price);
+            Assert.AreEqual(10, m.GetChips(0), "手番の人のチップは増えない");
+            Assert.AreEqual(7, m.GetChips(1), "落札者だけが払う");
+        }
+
+        [Test]
+        public void US14_2_FormerSafePairIsNormalPair()
+        {
+            // 絵柄 3 は以前の「金庫」。先に支払いを発生させてから取っても、チップは増えない
+            var m = NewMatch(firstPlayer: 0);
+            Turn(m, 0, 1, 3, 0);     // A が 3 枚払う（はずれ）
+            Turn(m, 8, 9, 0, 5);     // B が 5 枚払う（はずれ）。1 周したので利息 +1
+            var before = new[] { m.GetChips(0), m.GetChips(1) };
+            Assert.IsTrue(m.FlipFirst(3).Ok);
             Assert.IsTrue(m.SubmitBid(0, 1).Ok);
             Assert.IsTrue(m.SubmitBid(1, 0).Ok);
             Assert.IsTrue(m.FlipSecond(7).Ok);
             Assert.AreEqual(true, m.LastMatched);
-            Assert.AreEqual(9, m.CurrentTurn.Jackpot, "自分の支払い 1 枚も金庫に入ってから開ける");
-            Assert.AreEqual(before - 1 + 9, m.GetChips(0));
-            Assert.AreEqual(0, m.BankChips);
-            Assert.AreEqual(1, m.GetSafePairs(0));
+            Assert.AreEqual(1, m.GetPairs(0));
+            Assert.AreEqual(before[0] - 1, m.GetChips(0), "払った 1 枚が減るだけで、総取りはない");
+            Assert.AreEqual(before[1], m.GetChips(1));
         }
 
         [Test]
-        public void US7_3_EmptyVault_SafePairIsNormalPair()
-        {
-            var m = NewMatch(firstPlayer: 1);
-            Assert.IsTrue(m.FlipFirst(3).Ok);
-            Assert.IsTrue(m.SubmitBid(0, 0).Ok);
-            Assert.IsTrue(m.SubmitBid(1, 0).Ok);
-            Assert.IsTrue(m.FlipSecond(7).Ok);
-            Assert.AreEqual(0, m.CurrentTurn.Jackpot);
-            Assert.AreEqual(10, m.GetChips(1));
-            Assert.AreEqual(1, m.GetPairs(1));
-            Assert.AreEqual(1, m.GetSafePairs(1));
-        }
-
-        [Test]
-        public void US7_4_OtherPairsDoNotOpenVault()
+        public void US14_3_LastPairIsNormalPair()
         {
             var m = NewMatch(firstPlayer: 0);
-            Turn(m, 0, 1, 2, 0);    // 金庫 2
-            Turn(m, 2, 6, 0, 0);    // B 手番、全員 0 → B が 2 番目の絵柄 2 のペアを取る
-            Assert.AreEqual(true, m.History[1].Matched);
-            Assert.AreEqual(0, m.History[1].Jackpot);
-            Assert.AreEqual(2, m.BankChips);
-        }
-
-        [Test]
-        public void US7_5_LastPairOpensRemainingVault()
-        {
-            // 金庫のペア（絵柄 3）を先に取らせず、金庫を残したまま最後の 1 ペア（絵柄 7）へ
-            var m = NewMatch(firstPlayer: 0);
-            Turn(m, 0, 4, 2, 0);                 // A が手番で 2 → 金庫 2、絵柄 0 のペア
-            foreach (var sym in new[] { 1, 2, 3, 4, 5, 6 })
+            Turn(m, 0, 1, 2, 0);                 // A が 2 枚払う（はずれ）
+            foreach (var sym in new[] { 0, 1, 2, 3, 4, 5, 6 })
             {
                 var idx = Enumerable.Range(0, 16).Where(i => Layout2[i] == sym).ToArray();
                 Turn(m, idx[0], idx[1], 0, 0);   // 全員 0（手番が無償で取る）
             }
-            // 絵柄 3（金庫）のペアで金庫 2 は開いている。もう一度金庫に貯める
-            Assert.AreEqual(0, m.BankChips);
             var tp = m.CurrentPlayer;
             Assert.IsTrue(m.FlipFirst(11).Ok);   // 最後のペア（絵柄 7）
             Assert.IsTrue(m.SubmitBid(tp, 3).Ok);
             Assert.IsTrue(m.SubmitBid(1 - tp, 0).Ok);
-            Assert.AreEqual(3, m.BankChips, "手番の自己落札で金庫に 3");
             var before = m.GetChips(tp);
             Assert.IsTrue(m.FlipSecond(15).Ok);
-            Assert.AreEqual(3, m.CurrentTurn.Jackpot, "最後のペアは残っている金庫も開ける");
-            Assert.AreEqual(before + 3, m.GetChips(tp));
-            Assert.AreEqual(0, m.BankChips);
-            Assert.AreEqual(1, m.GetSafePairs(0) + m.GetSafePairs(1), "最後のペアは金庫のペア数に数えない（金庫の図柄のペアだけ）");
+            Assert.AreEqual(true, m.LastMatched);
+            Assert.AreEqual(before, m.GetChips(tp), "最後のペアでもチップは増えない");
         }
 
         [Test]
-        public void SafePairAsLastPair_CountsOnceAndPaysOnce()
+        public void ChipTotal_IsInitialPlusInterestMinusPayments()
         {
-            // 金庫のペア（絵柄 3）を最後に残し、金庫に 2 枚貯めてから取る
             var m = NewMatch(firstPlayer: 0);
-            foreach (var sym in new[] { 0, 1, 2, 4, 5, 6, 7 })
-            {
-                var idx = Enumerable.Range(0, 16).Where(i => Layout2[i] == sym).ToArray();
-                Turn(m, idx[0], idx[1], 0, 0);
-            }
-            var tp = m.CurrentPlayer;
-            Assert.IsTrue(m.FlipFirst(3).Ok);
-            Assert.IsTrue(m.SubmitBid(tp, 2).Ok);
-            Assert.IsTrue(m.SubmitBid(1 - tp, 0).Ok);
-            Assert.IsTrue(m.FlipSecond(7).Ok);
-            Assert.AreEqual(2, m.CurrentTurn.Jackpot, "総取りは 1 回分だけ");
-            Assert.AreEqual(1, m.GetSafePairs(tp), "金庫のペアとして 1 回だけ数える");
-            Assert.AreEqual(0, m.BankChips);
+            Turn(m, 0, 1, 4, 2);
+            Turn(m, 8, 9, 1, 3);
+            Turn(m, 2, 6, 0, 2);
+            var paid = m.History.Sum(t => t.Price);
+            Assert.AreEqual(10 * 2 + m.InterestPaidTotal - paid, m.GetChips(0) + m.GetChips(1));
         }
 
         [Test]

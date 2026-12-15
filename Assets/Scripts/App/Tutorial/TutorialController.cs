@@ -55,7 +55,7 @@ namespace CardGame.App.Tutorial
             yield return Info(6);
             yield return Bid(7, () => View.History.Count == 2);
             yield return Info(8);
-            // 9〜12 金庫
+            // 9〜12 高めの入札とペア
             yield return Until(() => Controller.Awaiting == MatchController.AwaitMode.FirstCard);
             yield return Card(9, 3, () => View.FirstCard == 3);
             Controller.RequiredBid = TutorialScript.Turns[2].PlayerBid;
